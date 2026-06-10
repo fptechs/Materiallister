@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fire Sprinkler Material Request System</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --fire:#d93b2b; --fire-dark:#b02a1e; --fire-light:#ff5a45;
+  --navy:#0d2137; --navy-mid:#183554; --navy-light:#1f4680;
+  --steel:#2d4a6b; --steel-light:#4a7ab5;
+  --gold:#f0a500; --gold-light:#ffc233;
+  --surface:#f0f4f8; --surface-2:#e2e8f0; --surface-3:#cbd5e1;
+  --white:#ffffff; --text:#1a2940; --text-muted:#5a7394;
+  --green:#1a7a4a; --green-light:#22a063; --red:#c0392b;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.12); --shadow:0 4px 16px rgba(0,0,0,.14);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.18); --r:8px; --r-lg:12px;
+  --font-head:'Barlow Condensed',sans-serif; --font:'Barlow',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;}
+body{font-family:var(--font);background:var(--surface);color:var(--text);min-height:100vh;}
+
+/* ─── SETUP OVERLAY ─────────────────────────────────────────────────────── */
+#setupOverlay{
+  position:fixed;inset:0;background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 60%,#1a3a6b 100%);
+  display:flex;align-items:center;justify-content:center;z-index:1000;overflow-y:auto;padding:20px;
+}
+.setup-box{
+  background:var(--white);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,.5);
+  width:100%;max-width:580px;overflow:hidden;
+}
+.setup-header{
+  background:linear-gradient(135deg,var(--fire) 0%,var(--fire-dark) 100%);
+  padding:28px 32px;text-align:center;
+}
+.setup-header svg{display:block;margin:0 auto 12px;}
+.setup-header h1{font-family:var(--font-head);font-size:2rem;font-weight:800;color:var(--white);letter-spacing:.04em;text-transform:uppercase;}
+.setup-header p{color:rgba(255,255,255,.8);font-size:.9rem;margin-top:4px;}
+.setup-body{padding:28px 32px;}
+.setup-body h2{font-family:var(--font-head);font-size:1.3rem;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.06em;margin-bottom:18px;padding-bottom:8px;border-bottom:2px solid var(--surface-2);}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.setup-grid .full{grid-column:1/-1;}
+.field-group{display:flex;flex-direction:column;gap:5px;}
+.field-group label{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);}
+.field-group input,.field-group select,.field-group textarea{
+  padding:10px 12px;border:1.5px solid var(--surface-3);border-radius:var(--r);
+  font-family:var(--font);font-size:.92rem;color:var(--text);background:var(--white);
+  transition:border-color .15s,box-shadow .15s;
+}
+.field-group input:focus,.field-group select:focus,.field-group textarea:focus{
+  outline:none;border-color:var(--steel-light);box-shadow:0 0 0 3px rgba(74,122,181,.15);
+}
+.logo-upload-area{
+  border:2px dashed var(--surface-3);border-radius:var(--r);padding:20px;text-align:center;
+  cursor:pointer;transition:.2s;position:relative;background:var(--surface);
+}
+.logo-upload-area:hover{border-color:var(--steel-light);background:#f0f6ff;}
+.logo-upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.logo-upload-area .upload-icon{font-size:2rem;margin-bottom:6px;}
+.logo-upload-area span{font-size:.82rem;color:var(--text-muted);}
+#setupLogoPreview{max-height:80px;max-width:100%;display:none;margin:8px auto 0;border-radius:4px;}
+.setup-actions{padding:0 32px 28px;display:flex;gap:12px;justify-content:flex-end;}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border:none;border-radius:var(--r);font-family:var(--font);font-size:.88rem;font-weight:600;cursor:pointer;transition:.18s;white-space:nowrap;}
+.btn-fire{background:var(--fire);color:var(--white);}
+.btn-fire:hover{background:var(--fire-dark);}
+.btn-navy{background:var(--navy-mid);color:var(--white);}
+.btn-navy:hover{background:var(--navy);}
+.btn-green{background:var(--green);color:var(--white);}
+.btn-green:hover{background:var(--green-light);}
+.btn-outline{background:transparent;color:var(--navy-mid);border:1.5px solid var(--surface-3);}
+.btn-outline:hover{background:var(--surface);border-color:var(--steel-light);}
+.btn-red{background:var(--red);color:var(--white);}
+.btn-red:hover{background:#a93226;}
+.btn-gold{background:var(--gold);color:var(--navy);}
+.btn-gold:hover{background:var(--gold-light);}
+.btn-sm{padding:6px 13px;font-size:.8rem;}
+.btn-lg{padding:12px 28px;font-size:1rem;}
+
+/* ─── MAIN APP ───────────────────────────────────────────────────────────── */
+#app{display:none;}
+.topbar{
+  background:linear-gradient(90deg,var(--navy) 0%,var(--navy-mid) 100%);
+  padding:0;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);
+}
+.topbar-inner{
+  max-width:1400px;margin:0 auto;display:flex;align-items:stretch;gap:0;
+}
+.topbar-logo-area{
+  display:flex;align-items:center;gap:12px;padding:10px 20px;
+  border-right:1px solid rgba(255,255,255,.1);
+}
+#topbarCompanyLogo{max-height:40px;max-width:120px;display:none;}
+.topbar-title{font-family:var(--font-head);font-size:1.3rem;font-weight:800;color:var(--white);letter-spacing:.05em;text-transform:uppercase;line-height:1.1;}
+.topbar-subtitle{font-size:.68rem;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.1em;}
+.topbar-company-name{font-family:var(--font-head);font-size:1rem;font-weight:700;color:var(--gold);}
+.topbar-actions{display:flex;align-items:center;gap:6px;padding:8px 16px;margin-left:auto;}
+.topbar-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 14px;
+  border:none;border-radius:6px;font-family:var(--font);font-size:.78rem;font-weight:600;
+  cursor:pointer;transition:.15s;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;
+}
+.topbar-btn-ghost{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);}
+.topbar-btn-ghost:hover{background:rgba(255,255,255,.15);}
+.topbar-btn-fire{background:var(--fire);color:var(--white);}
+.topbar-btn-fire:hover{background:var(--fire-dark);}
+.topbar-btn-green{background:var(--green);color:var(--white);}
+.topbar-btn-green:hover{background:var(--green-light);}
+.topbar-btn-gold{background:var(--gold);color:var(--navy);font-weight:700;}
+.topbar-btn-gold:hover{background:var(--gold-light);}
+.topbar-divider{width:1px;background:rgba(255,255,255,.12);height:32px;margin:0 4px;}
+
+.main-wrap{max-width:1400px;margin:0 auto;padding:18px 16px 48px;}
+
+/* ─── SECTION CARDS ──────────────────────────────────────────────────────── */
+.section-card{background:var(--white);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);margin-bottom:14px;overflow:hidden;}
+.section-head{
+  background:linear-gradient(90deg,var(--navy) 0%,var(--navy-light) 100%);
+  padding:11px 18px;display:flex;align-items:center;justify-content:space-between;
+}
+.section-head h2{font-family:var(--font-head);font-size:1.1rem;font-weight:700;color:var(--white);text-transform:uppercase;letter-spacing:.06em;}
+.section-head-actions{display:flex;gap:8px;align-items:center;}
+.section-body{padding:18px;}
+
+/* ─── FORM LAYOUT ────────────────────────────────────────────────────────── */
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.form-grid .span2{grid-column:span 2;}
+.form-grid .span3{grid-column:span 3;}
+.form-grid .span4{grid-column:1/-1;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);}
+.fg input,.fg select,.fg textarea{
+  padding:8px 10px;border:1.5px solid var(--surface-2);border-radius:6px;
+  font-family:var(--font);font-size:.88rem;color:var(--text);background:var(--white);
+  transition:border-color .15s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--steel-light);box-shadow:0 0 0 2px rgba(74,122,181,.12);}
+.fg input[readonly]{background:var(--surface);color:var(--text-muted);}
+.fg textarea{min-height:72px;resize:vertical;}
+.priority-urgent{border-color:var(--gold) !important;}
+.priority-emergency{border-color:var(--fire) !important;}
+
+/* ─── REQUESTOR ROW ──────────────────────────────────────────────────────── */
+.requestor-row{display:flex;gap:8px;align-items:flex-end;}
+.requestor-row select{flex:1;}
+
+/* ─── MATERIAL TABLE ─────────────────────────────────────────────────────── */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table.mat-table{width:100%;border-collapse:collapse;font-size:.85rem;}
+table.mat-table thead tr{background:linear-gradient(90deg,var(--navy) 0%,var(--steel) 100%);}
+table.mat-table thead th{color:var(--white);padding:9px 10px;text-align:left;font-family:var(--font-head);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;}
+table.mat-table tbody tr{border-bottom:1px solid var(--surface-2);transition:background .1s;}
+table.mat-table tbody tr:hover{background:#f8fbff;}
+table.mat-table tbody tr:nth-child(even){background:var(--surface);}
+table.mat-table tbody tr:nth-child(even):hover{background:#f0f6ff;}
+table.mat-table td{padding:6px 8px;vertical-align:middle;}
+table.mat-table td input,table.mat-table td select{
+  width:100%;padding:6px 8px;border:1.5px solid var(--surface-2);border-radius:5px;
+  font-family:var(--font);font-size:.83rem;color:var(--text);background:var(--white);
+  transition:border-color .12s;
+}
+table.mat-table td input:focus,table.mat-table td select:focus{
+  outline:none;border-color:var(--steel-light);box-shadow:0 0 0 2px rgba(74,122,181,.12);
+}
+table.mat-table td select[disabled]{background:var(--surface);color:var(--text-muted);}
+.col-qty{width:80px;}
+.col-cat{width:180px;}
+.col-desc{min-width:200px;}
+.col-spec1{width:130px;}
+.col-spec2{width:130px;}
+.col-spec3{width:130px;}
+.col-size{width:110px;}
+.col-qty2{width:80px;}
+.col-notes{min-width:150px;}
+.col-del{width:64px;text-align:center;}
+
+/* ─── PIPE TABLE ─────────────────────────────────────────────────────────── */
+table.pipe-table{width:100%;border-collapse:collapse;font-size:.84rem;}
+table.pipe-table thead tr{background:linear-gradient(90deg,var(--steel) 0%,#2a5580 100%);}
+table.pipe-table thead th{color:var(--white);padding:9px 10px;font-family:var(--font-head);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;}
+table.pipe-table tbody tr{border-bottom:1px solid var(--surface-2);transition:background .1s;}
+table.pipe-table tbody tr:hover{background:#f8fbff;}
+table.pipe-table tbody tr:nth-child(even){background:var(--surface);}
+table.pipe-table td{padding:5px 7px;vertical-align:middle;}
+table.pipe-table td input,table.pipe-table td select{
+  width:100%;padding:5px 8px;border:1.5px solid var(--surface-2);border-radius:5px;
+  font-family:var(--font);font-size:.82rem;color:var(--text);background:var(--white);
+}
+table.pipe-table td input:focus,table.pipe-table td select:focus{
+  outline:none;border-color:var(--steel-light);box-shadow:0 0 0 2px rgba(74,122,181,.12);
+}
+.pipe-desc-cell{font-weight:600;color:var(--navy-mid);font-size:.8rem;min-width:180px;padding:5px 8px;}
+
+/* ─── BADGES ────────────────────────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+.badge-fire{background:#fee2e0;color:var(--fire-dark);}
+.badge-green{background:#dcf5e7;color:var(--green);}
+.badge-gold{background:#fff4d6;color:#8a5c00;}
+.badge-navy{background:#dde6f5;color:var(--navy-mid);}
+
+/* ─── STATUS BAR ─────────────────────────────────────────────────────────── */
+.status-bar{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--navy);color:var(--white);padding:11px 24px;border-radius:30px;
+  box-shadow:var(--shadow-lg);font-size:.85rem;font-weight:600;
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:500;display:flex;align-items:center;gap:8px;
+}
+.status-bar.show{opacity:1;}
+.status-bar.success{background:var(--green);}
+.status-bar.error{background:var(--red);}
+
+/* ─── MODALS ─────────────────────────────────────────────────────────────── */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+  justify-content:center;align-items:center;z-index:200;padding:16px;
+}
+.modal-bg.open{display:flex;}
+.modal-box{
+  background:var(--white);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);
+  width:100%;max-width:500px;overflow:hidden;
+}
+.modal-box.wide{max-width:700px;}
+.modal-head{background:linear-gradient(90deg,var(--navy) 0%,var(--steel) 100%);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;}
+.modal-head h3{font-family:var(--font-head);font-size:1.15rem;font-weight:700;color:var(--white);text-transform:uppercase;letter-spacing:.05em;}
+.modal-close{background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px;}
+.modal-close:hover{color:var(--white);}
+.modal-body{padding:20px;}
+.modal-footer{padding:12px 20px;background:var(--surface);border-top:1px solid var(--surface-2);display:flex;gap:10px;justify-content:flex-end;}
+
+/* ─── SAVED REQUESTS LIST ────────────────────────────────────────────────── */
+.saved-list{max-height:360px;overflow-y:auto;border:1.5px solid var(--surface-2);border-radius:var(--r);}
+.saved-item{
+  padding:12px 16px;border-bottom:1px solid var(--surface-2);cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;transition:background .12s;
+}
+.saved-item:last-child{border-bottom:none;}
+.saved-item:hover{background:var(--surface);}
+.saved-item-info{flex:1;}
+.saved-item-project{font-weight:600;color:var(--navy-mid);}
+.saved-item-meta{font-size:.75rem;color:var(--text-muted);margin-top:2px;}
+.saved-item-del{background:none;border:none;color:var(--red);cursor:pointer;padding:4px 8px;border-radius:4px;font-size:.8rem;opacity:.6;}
+.saved-item-del:hover{opacity:1;background:#fee2e0;}
+.search-sort-row{display:flex;gap:8px;margin-bottom:10px;}
+.search-sort-row input,.search-sort-row select{flex:1;padding:8px 10px;border:1.5px solid var(--surface-2);border-radius:6px;font-family:var(--font);font-size:.85rem;}
+
+/* ─── PRINT ──────────────────────────────────────────────────────────────── */
+@media print {
+  .topbar,.topbar-actions,.section-head-actions,.btn,.topbar-btn,
+  #bottomBar,button,.modal-bg,.status-bar{display:none !important;}
+  body{background:white;}
+  .main-wrap{padding:0;}
+  .section-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid;margin-bottom:8px;}
+  .section-head{background:#0d2137 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  table.mat-table thead tr,table.pipe-table thead tr{background:#0d2137 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  table.mat-table td input,table.mat-table td select,
+  table.pipe-table td input,table.pipe-table td select,
+  .fg input,.fg select{border:none !important;padding:0 !important;background:transparent !important;appearance:none;}
+  #printLogoWrap{display:block !important;}
+}
+#printLogoWrap{display:none;}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────────────────────── */
+@media(max-width:900px){
+  .form-grid{grid-template-columns:1fr 1fr;}
+  .form-grid .span3{grid-column:span 2;}
+  .topbar-actions .topbar-btn span{display:none;}
+  .topbar-btn{padding:7px 10px;}
+}
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr;}
+  .form-grid .span2,.form-grid .span3,.form-grid .span4{grid-column:1/-1;}
+  .setup-grid{grid-template-columns:1fr;}
+  .topbar-inner{flex-wrap:wrap;}
+}
+
+/* ─── BOTTOM BAR ─────────────────────────────────────────────────────────── */
+#bottomBar{
+  background:linear-gradient(90deg,var(--navy) 0%,var(--navy-mid) 100%);
+  padding:12px 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+  position:sticky;bottom:0;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,.18);
+}
+
+/* ─── TOTALS BAR ─────────────────────────────────────────────────────────── */
+.totals-bar{
+  background:linear-gradient(90deg,var(--navy-mid) 0%,var(--steel) 100%);
+  padding:8px 14px;display:flex;gap:20px;align-items:center;flex-wrap:wrap;
+}
+.totals-item{font-family:var(--font-head);font-size:.85rem;font-weight:600;color:rgba(255,255,255,.75);}
+.totals-item span{color:var(--gold);font-size:1.1rem;font-weight:800;margin-left:5px;}
+
+/* ─── COLLAPSIBLE ─────────────────────────────────────────────────────────── */
+.section-toggle{background:none;border:none;color:rgba(255,255,255,.7);cursor:pointer;font-size:1.1rem;padding:0;}
+.section-toggle:hover{color:var(--white);}
+.section-collapsible{transition:max-height .3s;overflow:hidden;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ SETUP OVERLAY ═══════════════════════════════ -->
+<div id="setupOverlay">
+<div class="setup-box">
+  <div class="setup-header">
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="rgba(255,255,255,.12)"/><path d="M24 8C20 14 14 18 14 25a10 10 0 0020 0c0-7-6-11-10-17z" fill="white"/><path d="M24 16c-2 3.5-5 6-5 9.5a5 5 0 0010 0C29 22 26 19.5 24 16z" fill="rgba(255,90,70,.9)"/></svg>
+    <h1>Fire Sprinkler Material Request</h1>
+    <p>Professional Pipe Fitter Material &amp; Fabrication System</p>
+  </div>
+  <div class="setup-body">
+    <h2>Company Setup</h2>
+    <div class="setup-grid">
+      <div class="field-group full">
+        <label>Company Name *</label>
+        <input type="text" id="setupCompanyName" placeholder="e.g. Apex Fire Protection, Inc." autocomplete="organization">
+      </div>
+      <div class="field-group">
+        <label>Phone Number</label>
+        <input type="tel" id="setupPhone" placeholder="(555) 000-0000">
+      </div>
+      <div class="field-group">
+        <label>Email Address</label>
+        <input type="email" id="setupEmail" placeholder="dispatch@company.com">
+      </div>
+      <div class="field-group full">
+        <label>Address</label>
+        <input type="text" id="setupAddress" placeholder="123 Main St, City, ST 12345">
+      </div>
+      <div class="field-group full">
+        <label>Company Logo (optional)</label>
+        <div class="logo-upload-area" id="setupLogoArea">
+          <input type="file" id="setupLogoFile" accept="image/*">
+          <div class="upload-icon">🏢</div>
+          <span>Click or drag to upload logo (PNG, JPG)</span>
+        </div>
+        <img id="setupLogoPreview">
+      </div>
+    </div>
+  </div>
+  <div class="setup-actions">
+    <button class="btn btn-outline" id="setupSkipBtn">Skip — Enter Later</button>
+    <button class="btn btn-fire btn-lg" id="setupSaveBtn">✓ Save &amp; Continue</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════ MAIN APP ════════════════════════════════════ -->
+<div id="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-logo-area">
+      <img id="topbarCompanyLogo" alt="Logo">
+      <div>
+        <div class="topbar-company-name" id="topbarCompanyName">Company</div>
+        <div class="topbar-subtitle">Material Request System</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="topbar-btn topbar-btn-ghost" id="btnNew"><span>📄</span><span>New</span></button>
+      <button class="topbar-btn topbar-btn-green" id="btnSave"><span>💾</span><span>Save</span></button>
+      <button class="topbar-btn topbar-btn-ghost" id="btnLoad"><span>📂</span><span>Load</span></button>
+      <div class="topbar-divider"></div>
+      <button class="topbar-btn topbar-btn-ghost" id="btnPrint"><span>🖨️</span><span>Print</span></button>
+      <button class="topbar-btn topbar-btn-fire" id="btnEmail"><span>📧</span><span>Email</span></button>
+      <div class="topbar-divider"></div>
+      <button class="topbar-btn topbar-btn-ghost" id="btnCompanySettings">⚙️ <span>Settings</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="main-wrap">
+
+<!-- PRINT LOGO (hidden except print) -->
+<div id="printLogoWrap" style="text-align:center;margin-bottom:10px;">
+  <img id="printLogo" style="max-height:80px;">
+  <h2 id="printCompanyNameHeader" style="font-family:sans-serif;"></h2>
+</div>
+
+<!-- ── PROJECT INFORMATION ── -->
+<div class="section-card">
+  <div class="section-head">
+    <h2>📋 Project Information</h2>
+    <div class="section-head-actions">
+      <span id="reqNumberBadge" class="badge badge-gold" style="font-size:.78rem;letter-spacing:.04em;">REQ-0001</span>
+    </div>
+  </div>
+  <div class="section-body">
+    <div class="form-grid">
+      <div class="fg">
+        <label>Request #</label>
+        <input type="text" id="requestNumber" readonly>
+      </div>
+      <div class="fg span2">
+        <label>Project Name *</label>
+        <input type="text" id="projectName" placeholder="e.g. Westfield Office Complex">
+      </div>
+      <div class="fg">
+        <label>Priority</label>
+        <select id="priority">
+          <option value="Normal">Normal</option>
+          <option value="Urgent">Urgent</option>
+          <option value="Emergency">Emergency</option>
+        </select>
+      </div>
+      <div class="fg span2">
+        <label>Job Site Address</label>
+        <input type="text" id="siteAddress" placeholder="Street address of job site">
+      </div>
+      <div class="fg">
+        <label>Building / Area</label>
+        <input type="text" id="area" placeholder="e.g. Level 3 East Wing">
+      </div>
+      <div class="fg">
+        <label>Foreman / Superintendent</label>
+        <input type="text" id="foreman" placeholder="Name">
+      </div>
+      <div class="fg">
+        <label>Date Requested</label>
+        <input type="date" id="dateRequested">
+      </div>
+      <div class="fg">
+        <label>Needed By Date</label>
+        <input type="date" id="neededBy">
+      </div>
+      <div class="fg span4">
+        <label>Requested By</label>
+        <div class="requestor-row">
+          <select id="requestedBy"><option value="">— Select Requestor —</option></select>
+          <button class="btn btn-green btn-sm" id="btnAddRequestor">+ Add</button>
+          <button class="btn btn-outline btn-sm" id="btnEditRequestor">Edit</button>
+          <button class="btn btn-red btn-sm" id="btnDelRequestor">Delete</button>
+        </div>
+      </div>
+      <div class="fg span4">
+        <label>Delivery Notes / Special Instructions</label>
+        <textarea id="notes" placeholder="Special delivery instructions, access notes, contact on site, etc."></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MATERIAL REQUEST ── -->
+<div class="section-card">
+  <div class="section-head">
+    <h2>🔩 Material Request</h2>
+    <div class="section-head-actions">
+      <button class="topbar-btn topbar-btn-green" id="btnAddMatRow" style="font-size:.75rem;padding:5px 12px;">+ Add Row</button>
+      <button class="topbar-btn topbar-btn-ghost" id="btnClearMat" style="font-size:.75rem;padding:5px 12px;">Clear All</button>
+    </div>
+  </div>
+  <div class="totals-bar" id="matTotalsBar">
+    <div class="totals-item">Items: <span id="matTotalItems">0</span></div>
+    <div class="totals-item">Total Qty: <span id="matTotalQty">0</span></div>
+  </div>
+  <div class="section-body" style="padding:10px;">
+    <div class="table-scroll">
+      <table class="mat-table">
+        <thead>
+          <tr>
+            <th class="col-qty">Qty</th>
+            <th class="col-cat">Category</th>
+            <th class="col-desc">Item Description</th>
+            <th class="col-spec1">Size / Spec 1</th>
+            <th class="col-spec2">Spec 2</th>
+            <th class="col-spec3">Spec 3</th>
+            <th class="col-notes">Line Notes</th>
+            <th class="col-del"></th>
+          </tr>
+        </thead>
+        <tbody id="matBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── PIPE FABRICATION ── -->
+<div class="section-card">
+  <div class="section-head">
+    <h2>🔧 Pipe Fabrication Request</h2>
+    <div class="section-head-actions">
+      <button class="topbar-btn topbar-btn-green" id="btnAddPipeRow" style="font-size:.75rem;padding:5px 12px;">+ Add Row</button>
+      <button class="topbar-btn topbar-btn-ghost" id="btnClearPipe" style="font-size:.75rem;padding:5px 12px;">Clear All</button>
+    </div>
+  </div>
+  <div class="totals-bar" id="pipeTotalsBar">
+    <div class="totals-item">Pieces: <span id="pipeTotalPieces">0</span></div>
+    <div class="totals-item">Total Length: <span id="pipeTotalLength">0 ft</span></div>
+  </div>
+  <div class="section-body" style="padding:10px;">
+    <div class="table-scroll">
+      <table class="pipe-table">
+        <thead>
+          <tr>
+            <th style="width:64px;">Qty</th>
+            <th style="width:100px;">Diameter</th>
+            <th style="width:160px;">Pipe Type / Schedule</th>
+            <th style="width:72px;">Feet</th>
+            <th style="width:72px;">Inches</th>
+            <th style="width:90px;">Fraction</th>
+            <th style="width:120px;">End 1 Prep</th>
+            <th style="width:120px;">End 2 Prep</th>
+            <th style="min-width:180px;">Fab Description (auto)</th>
+            <th style="min-width:140px;">Line Notes</th>
+            <th style="width:58px;"></th>
+          </tr>
+        </thead>
+        <tbody id="pipeBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main-wrap -->
+
+<!-- BOTTOM BAR -->
+<div id="bottomBar">
+  <button class="topbar-btn topbar-btn-green" onclick="saveRequest()">💾 Save Request</button>
+  <button class="topbar-btn topbar-btn-ghost" onclick="window.print()">🖨️ Print / PDF</button>
+  <button class="topbar-btn topbar-btn-fire" onclick="emailRequest()">📧 Email Request</button>
+  <button class="topbar-btn topbar-btn-gold" onclick="openLoad()">📂 Load Saved</button>
+</div>
+
+</div><!-- /app -->
+
+<!-- ═══ STATUS BAR ═══ -->
+<div class="status-bar" id="statusBar">✓ Saved</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- REQUESTOR MODAL -->
+<div class="modal-bg" id="requestorModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="requestorModalTitle">Add Requestor</h3>
+      <button class="modal-close" data-close="requestorModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg">
+        <label>Full Name</label>
+        <input type="text" id="requestorNameInput" placeholder="Fitter / Foreman name">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" data-close="requestorModal">Cancel</button>
+      <button class="btn btn-fire" id="btnSaveRequestor">Save Requestor</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOAD MODAL -->
+<div class="modal-bg" id="loadModal">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <h3>Load Saved Request</h3>
+      <button class="modal-close" data-close="loadModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="search-sort-row">
+        <input type="text" id="loadSearch" placeholder="Search project, area, requestor…">
+        <select id="loadSort">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="project">Project A–Z</option>
+        </select>
+      </div>
+      <div class="saved-list" id="savedList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" data-close="loadModal">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPANY SETTINGS MODAL -->
+<div class="modal-bg" id="companyModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>⚙️ Company Settings</h3>
+      <button class="modal-close" data-close="companyModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg"><label>Company Name</label><input type="text" id="csName"></div>
+        <div class="fg"><label>Phone</label><input type="tel" id="csPhone"></div>
+        <div class="fg"><label>Email</label><input type="email" id="csEmail"></div>
+        <div class="fg"><label>Address</label><input type="text" id="csAddress"></div>
+        <div class="fg">
+          <label>Logo</label>
+          <div class="logo-upload-area" style="padding:14px;">
+            <input type="file" id="csLogoFile" accept="image/*">
+            <span>Click to upload new logo</span>
+          </div>
+          <img id="csLogoPreview" style="max-height:60px;max-width:200px;display:none;margin-top:8px;border-radius:4px;">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-red btn-sm" id="btnClearCompany">Clear All</button>
+      <button class="btn btn-outline" data-close="companyModal">Cancel</button>
+      <button class="btn btn-fire" id="btnSaveCompany">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL MODAL -->
+<div class="modal-bg" id="emailModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>📧 Email Request</h3>
+      <button class="modal-close" data-close="emailModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg"><label>To: (Warehouse / Dispatcher)</label><input type="email" id="emailTo" placeholder="warehouse@company.com"></div>
+        <div class="fg"><label>CC (optional)</label><input type="email" id="emailCc" placeholder="foreman@company.com"></div>
+        <div class="fg"><label>Subject</label><input type="text" id="emailSubject"></div>
+        <div class="fg"><label>Message</label><textarea id="emailBody" style="min-height:100px;"></textarea></div>
+      </div>
+      <p style="font-size:.75rem;color:var(--text-muted);margin-top:10px;">This will open your default email client with the request summary in the body. For full PDF attachment, use Print → Save as PDF, then attach manually.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" data-close="emailModal">Cancel</button>
+      <button class="btn btn-fire" id="btnSendEmail">Open Email Client</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+// MASTER CATALOG — Comprehensive UL Listed Fire Sprinkler System Components
+// ══════════════════════════════════════════════════════════════════════════
+const CATALOG = {
+
+  "Sprinklers — Pendant": {
+    items: ["Standard Pendant","Quick Response Pendant","Concealed Pendant","Recessed Pendant","Flush Pendant","Dry Pendant","CMSA Pendant","Residential Pendant","Decorative Pendant"],
+    spec1Label:"Orifice (K-Factor)", spec1:["K2.8","K4.2","K5.6","K8.0","K11.2","K14.0","K16.8","K22.4"],
+    spec2Label:"Temperature Rating", spec2:["135°F (57°C)","155°F (68°C)","175°F (79°C)","200°F (93°C)","286°F (141°C)","360°F (182°C)"],
+    spec3Label:"Finish / Color", spec3:["Brass","Chrome Plated","White Polyester","Black","Painted White","Signal White","Custom Color"],
+    sizeLabel:"Thread Size", sizes:['1/2" NPT','3/4" NPT','1" NPT']
+  },
+  "Sprinklers — Upright": {
+    items:["Standard Upright","Quick Response Upright","CMSA Upright","Dry Upright","Extended Coverage Upright"],
+    spec1Label:"Orifice (K-Factor)", spec1:["K5.6","K8.0","K11.2","K14.0","K16.8","K22.4"],
+    spec2Label:"Temperature Rating", spec2:["135°F (57°C)","155°F (68°C)","175°F (79°C)","200°F (93°C)","286°F (141°C)"],
+    spec3Label:"Finish", spec3:["Brass","Chrome Plated","White","Black"],
+    sizeLabel:"Thread Size", sizes:['1/2" NPT','3/4" NPT']
+  },
+  "Sprinklers — Sidewall": {
+    items:["Standard Sidewall","Quick Response Sidewall","Extended Coverage Sidewall","Horizontal Sidewall","Vertical Sidewall","Residential Sidewall"],
+    spec1Label:"Orifice (K-Factor)", spec1:["K5.6","K8.0","K11.2","K14.0"],
+    spec2Label:"Temperature Rating", spec2:["135°F (57°C)","155°F (68°C)","175°F (79°C)","200°F (93°C)","286°F (141°C)"],
+    spec3Label:"Finish", spec3:["Brass","Chrome Plated","White","Black"],
+    sizeLabel:"Thread Size", sizes:['1/2" NPT','3/4" NPT']
+  },
+  "Sprinklers — ESFR": {
+    items:["ESFR Pendent K14","ESFR Pendant K16.8","ESFR Pendant K22.4","ESFR Pendant K25.2","ESFR Upright K14","ESFR Upright K16.8","ESFR Upright K22.4"],
+    spec1Label:"Orifice (K-Factor)", spec1:["K14.0","K16.8","K22.4","K25.2","K28.0"],
+    spec2Label:"Temperature Rating", spec2:["165°F (74°C)","205°F (96°C)","286°F (141°C)"],
+    spec3Label:"Finish", spec3:["Brass","Chrome Plated"],
+    sizeLabel:"Thread Size", sizes:['3/4" NPT','1" NPT']
+  },
+  "Sprinklers — Specialty": {
+    items:["Dry Pendent Sprinkler","Dry Upright Sprinkler","Dry Sidewall Sprinkler","In-Rack Sprinkler","On-Off Sprinkler","Intermediate Level Sprinkler","Open Sprinkler Nozzle","Window Sprinkler","Attic Sprinkler","Corrosion Resistant"],
+    spec1Label:"Orifice (K-Factor)", spec1:["K5.6","K8.0","K11.2","K14.0","K16.8","K22.4"],
+    spec2Label:"Temperature Rating", spec2:["135°F","155°F","175°F","200°F","286°F"],
+    spec3Label:"Finish", spec3:["Brass","Chrome","White","Black","Wax Coated","PTFE Coated"],
+    sizeLabel:"Thread Size", sizes:['1/2" NPT','3/4" NPT','1" NPT']
+  },
+  "Sprinkler Accessories": {
+    items:["Escutcheon Plate","Recessed Escutcheon","Sprinkler Guard / Cage","Pipe Cap (Sprinkler)","Sprinkler Wrench","Sprinkler Cabinet","Spare Sprinkler Box","Sprinkler Concealed Cover Plate"],
+    spec1Label:"Size/Diameter", spec1:['1/2"','3/4"','1"','Standard','2-1/4"','3-1/4"'],
+    spec2Label:"Color / Finish", spec2:["White","Chrome","Brass","Black","Clear"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Black Steel Pipe — SCH 10": {
+    items:["SCH 10 Black Steel Pipe (21 ft)","SCH 10 Black Steel Pipe (Custom Cut)"],
+    spec1Label:"Wall Thickness", spec1:["0.109\"","0.113\"","0.133\"","0.140\"","0.145\"","0.154\"","0.188\"","0.203\""],
+    spec2Label:"End Prep", spec2:["Plain End (PE)","Grooved Both Ends","Grooved One End","Threaded Both Ends","Threaded One End"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Diameter", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Black Steel Pipe — SCH 40": {
+    items:["SCH 40 Black Steel Pipe (21 ft)","SCH 40 Black Steel Pipe (Custom Cut)"],
+    spec1Label:"End Prep", spec1:["Plain End (PE)","Grooved Both Ends","Grooved One End","Threaded Both Ends","Threaded One End","Beveled"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Diameter", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Galvanized Pipe — SCH 10": {
+    items:["SCH 10 Galvanized Pipe (21 ft)","SCH 10 Galvanized Pipe (Custom Cut)"],
+    spec1Label:"End Prep", spec1:["Plain End","Grooved Both Ends","Grooved One End","Threaded Both Ends"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Diameter", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"']
+  },
+  "Galvanized Pipe — SCH 40": {
+    items:["SCH 40 Galvanized Pipe (21 ft)"],
+    spec1Label:"End Prep", spec1:["Plain End","Grooved Both Ends","Threaded Both Ends"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Diameter", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"']
+  },
+  "CPVC Pipe": {
+    items:["CPVC Fire Sprinkler Pipe","CPVC Pipe (10 ft)","CPVC Pipe (20 ft)"],
+    spec1Label:"Standard", spec1:["CPVC — ASTM F442 SDR 13","CPVC — ASTM F442 SDR 17"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Diameter", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"']
+  },
+
+  "Grooved Fittings — Couplings": {
+    items:["Rigid Coupling","Flexible Coupling","Reducing Coupling","Long Radius Elbow (Grooved)","Short Radius Elbow (Grooved)"],
+    spec1Label:"Coupling Style", spec1:["Rigid","Flexible / Victaulic Style","Long Radius","Short Radius"],
+    spec2Label:"Material", spec2:["Ductile Iron","Carbon Steel","Stainless Steel"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Grooved Fittings — Elbows": {
+    items:["90° Elbow (Grooved)","45° Elbow (Grooved)","22.5° Elbow (Grooved)","Street Elbow (Grooved)"],
+    spec1Label:"Radius Type", spec1:["Long Radius","Short Radius","Standard"],
+    spec2Label:"Material", spec2:["Ductile Iron","Carbon Steel","Stainless Steel"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Grooved Fittings — Tees & Reducers": {
+    items:["Equal Tee (Grooved)","Reducing Tee (Grooved)","Mechanical Tee","Reducing Mechanical Tee","Reducing Outlet Tee","Cross (Grooved)","Reducing Cross"],
+    spec1Label:"Run Size", spec1:['1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"'],
+    spec2Label:"Branch Size", spec2:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"'],
+    spec3Label:"Material", spec3:["Ductile Iron","Carbon Steel","Stainless Steel"],
+    sizeLabel:"", sizes:[]
+  },
+  "Grooved Fittings — Caps & Reducers": {
+    items:["Grooved Cap","Concentric Reducer","Eccentric Reducer","Grooved Flange Adapter","Grooved Adapter Flange"],
+    spec1Label:"", spec1:[],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+
+  "Threaded Fittings — Black": {
+    items:["90° Elbow","45° Elbow","Tee","Reducing Tee","Street Elbow 90°","Street Elbow 45°","Coupling","Reducing Coupling","Half Coupling","Union","Cap","Plug","Bushing (Hex)","Cross","Nipple (Close)","Nipple (Short)","Nipple (Long)","Nipple (All Thread)"],
+    spec1Label:"Material", spec1:["Black Malleable Iron","Black Cast Iron","Black Steel","Galvanized Malleable Iron","Galvanized Cast Iron"],
+    spec2Label:"Pressure Rating", spec2:["Class 150","Class 300","Class 600","3000 lb","6000 lb"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['1/4"','3/8"','1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"']
+  },
+  "Threaded Fittings — Galvanized": {
+    items:["90° Elbow (Galv)","45° Elbow (Galv)","Tee (Galv)","Reducing Tee (Galv)","Coupling (Galv)","Reducing Coupling (Galv)","Union (Galv)","Cap (Galv)","Plug (Galv)","Bushing Hex (Galv)","Nipple Close (Galv)","Nipple Short (Galv)","Nipple Long (Galv)"],
+    spec1Label:"Pressure Rating", spec1:["Class 150","Class 300"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['1/4"','3/8"','1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"']
+  },
+
+  "Valves — Butterfly": {
+    items:["Butterfly Valve (Wafer)","Butterfly Valve (Lug)","Butterfly Valve with Supervisory Switch","OS&Y Gate Valve","OS&Y Gate Valve with Tamper Switch","Indicating Butterfly Valve","NRS Gate Valve","Wall Post Indicator Valve (WPIV)","Post Indicator Valve (PIV)"],
+    spec1Label:"End Type", spec1:["Grooved","Flanged","Threaded","Wafer","Lug"],
+    spec2Label:"Supervision", spec2:["None","Tamper Switch Wired","Tamper Switch Wireless","OS&Y With Tamper","OSCO"],
+    spec3Label:"Body Material", spec3:["Ductile Iron","Cast Iron","Carbon Steel"],
+    sizeLabel:"Nominal Size", sizes:['2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Valves — Check & Ball": {
+    items:["Swing Check Valve","Wafer Check Valve","Ball Check Valve","Tilting Disc Check Valve","Grooved Check Valve","Ball Valve (Full Port)","Ball Valve (Standard Port)","2-Way Ball Valve","Hose Connection (Valve)"],
+    spec1Label:"End Type", spec1:["Grooved","Flanged","Threaded","Soldered","Wafer"],
+    spec2Label:"Material", spec2:["Ductile Iron","Cast Iron","Bronze","Stainless Steel","Carbon Steel"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"','10"','12"']
+  },
+  "Valves — Trim & Test": {
+    items:["Test & Drain Valve","Inspector's Test Valve","Flow Test Connection","Main Drain Valve","Auxiliary Drain Valve","Priming Water Supply","Pressure Relief Valve","Pressure Reducing Valve","Pressure Regulating Valve","Globe Valve","Angle Valve"],
+    spec1Label:"Connection Type", spec1:["Threaded","Grooved","Flanged"],
+    spec2Label:"Pressure Rating", spec2:["175 PSI","250 PSI","300 PSI","500 PSI"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Size", sizes:['1/2"','3/4"','1"','1-1/2"','2"','2-1/2"','3"','4"']
+  },
+
+  "Alarm Check Valves & Trim": {
+    items:["Alarm Check Valve","Retard Chamber","Water Motor Alarm (Gong)","Electric Bell","Electronic Alarm","Pressure Gauge","Drain Cup","Trim Kit","Alarm Valve Trim Set"],
+    spec1Label:"Connection", spec1:["Flanged","Grooved","Threaded"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Riser Size", sizes:['2"','2-1/2"','3"','4"','6"','8"']
+  },
+  "Dry Pipe Valve & Trim": {
+    items:["Dry Pipe Valve","Air Maintenance Device","Quick Opening Device","Accelerator","Exhauster","Dry Pipe Trim Kit","Low Air Pressure Switch","Air Compressor","Air Dryer","Nitrogen Generator"],
+    spec1Label:"Connection", spec1:["Flanged","Grooved"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Riser Size", sizes:['2"','3"','4"','6"','8"']
+  },
+  "Deluge / Preaction Valve": {
+    items:["Deluge Valve","Preaction Valve","Electro-Pneumatic Actuator","Solenoid Valve","Pneumatic Actuator","Trim Kit — Deluge","Control Panel","Manual Release Station"],
+    spec1Label:"Connection", spec1:["Flanged","Grooved"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Size", sizes:['1-1/2"','2"','3"','4"','6"','8"']
+  },
+
+  "Alarm Devices": {
+    items:["Waterflow Switch (Paddle)","Vane-Type Waterflow Switch","Tamper Switch (Valve Supervisory)","Pressure Switch","Low Pressure Switch","High Pressure Switch","Electric Bell — Outdoor","Gong — Water Motor","Horn/Strobe Combo","Weatherproof Horn","Duct Detector","Heat Detector","Smoke Detector","Manual Pull Station","NAC Booster Panel"],
+    spec1Label:"Conduit Entry", spec1:["1/2\" NPT","3/4\" NPT","N/A"],
+    spec2Label:"Voltage", spec2:["12V","24V DC","120V AC","N/A"],
+    spec3Label:"Wire Connection", spec3:["2-Wire","4-Wire","N/A"],
+    sizeLabel:"Pipe Size Fit", sizes:['1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"','N/A']
+  },
+
+  "Backflow Preventers": {
+    items:["Reduced Pressure Zone (RPZ)","Double Check Valve Assembly (DCDA)","Double Check Detector Assembly","Reduced Pressure Detector Assembly","Atmospheric Vacuum Breaker","Pressure Vacuum Breaker","Hose Connection Vacuum Breaker"],
+    spec1Label:"Connection Type", spec1:["Threaded","Flanged","Grooved"],
+    spec2Label:"Test Cock Ports", spec2:["2-Port","4-Port","N/A"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Inlet Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"','10"']
+  },
+
+  "Hangers & Supports": {
+    items:["Clevis Hanger","Swivel Ring Hanger","Riser Clamp","Riser Clamp with Wing","U-Bolt Pipe Clamp","J-Hook Pipe Support","Beam Clamp (C-Clamp)","Beam Clamp (Adjustable)","Conduit Hanger","Split Ring Hanger","Pipe Roll","Pipe Loop Support","Couplet Hanger","Center Hung Trapeze","Double Trapeze","Push-On Pipe Clamp"],
+    spec1Label:"Material", spec1:["Carbon Steel Electro-Plated","Ductile Iron","Stainless Steel","Malleable Iron","Carbon Steel Hot-Dip Galv"],
+    spec2Label:"Finish", spec2:["Electro-Galvanized","Hot-Dip Galvanized","Black","Zinc Plated","Powder Coat"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"']
+  },
+  "Threaded Rod & Strut": {
+    items:["All-Thread Rod (10 ft)","All-Thread Rod (cut)","1-5/8\" Unistrut Channel","1-5/8\" Back-to-Back Strut","1-5/8\" Deep Strut","Beam Clamp for Strut","Strut Nut","Pipe Clamp for Strut","Strut Hanger Assembly","Hex Nut","Coupling Nut"],
+    spec1Label:"Thread Size", spec1:["1/4\"-20","3/8\"-16","1/2\"-13","5/8\"-11","3/4\"-10","7/8\"-9","1\"-8"],
+    spec2Label:"Material", spec2:["A307 Grade A Zinc","Stainless 304","Stainless 316","Galvanized"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+  "Seismic Bracing": {
+    items:["Seismic Sway Brace Kit","Lateral Brace Assembly","Longitudinal Brace Assembly","Four-Way Brace Assembly","Seismic Angle Attachment","Seismic Clamp","Cable Brace Kit","Seismic Coupling","Brace Post Attachment","Trapeze Brace"],
+    spec1Label:"Brace Type", spec1:["Lateral","Longitudinal","4-Way","Flexible Cable","Rigid Angle"],
+    spec2Label:"Standard", spec2:["NFPA 13 / IBC","CBC","ASCE 7"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Pipe Size Range", sizes:['1" – 1-1/2"','1-1/2" – 2-1/2"','2" – 4"','4" – 6"','4" – 8"','6" – 12"']
+  },
+  "Fasteners & Anchors": {
+    items:["Concrete Wedge Anchor","Concrete Sleeve Anchor","Tapcon Screw","Hilti Kwik Bolt","Power-Stud+ Anchor","Hex Bolt","Hex Lag Screw","Carriage Bolt","Machine Bolt","Flat Washer","Lock Washer","Hex Nut","Toggle Bolt","Wood Screw — Lag","Self-Drilling Screw"],
+    spec1Label:"Diameter × Length", spec1:["1/4\"×1\"","1/4\"×2\"","3/8\"×2\"","3/8\"×3\"","1/2\"×2\"","1/2\"×3\"","1/2\"×4\"","5/8\"×3\"","5/8\"×4\"","5/8\"×5\"","3/4\"×4\"","3/4\"×5\""],
+    spec2Label:"Material", spec2:["Zinc Carbon Steel","Galvanized Steel","Stainless Steel 304","Stainless Steel 316","Hot-Dip Galvanized"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Flexible Drops & Sprigs": {
+    items:["Flexible Sprinkler Drop (pre-installed fitting)","Flexible Sprinkler Drop (field cut)","Flexible Sprig","Flex Drop Bracket","Flex Connector Cover Plate"],
+    spec1Label:"Diameter", spec1:['1/2"','3/4"'],
+    spec2Label:"Approx Length", spec2:["6\"","9\"","12\"","18\"","24\"","36\"","48\"","60\"","Custom"],
+    spec3Label:"Listed Standard", spec3:["UL Listed","FM Approved","UL/FM Both"],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Riser Components": {
+    items:["System Riser","Riser Nipple","Grooved Riser Nipple","Floor Control Valve Assembly","Water Meter","Riser Manifold","System Isolation Valve","System Ball Drip","Main Drain Assembly","Test & Drain Assembly","Inspector's Test Connection","Drain Funnel"],
+    spec1Label:"Connection Type", spec1:["Flanged","Grooved","Threaded"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Riser Size", sizes:['2"','2-1/2"','3"','4"','6"','8"']
+  },
+
+  "Fire Department Connections": {
+    items:["FDC — Siamese (Wall)","FDC — Siamese (Yard)","FDC — Single Clapper","FDC — Double Clapper","FDC — Storz Fitting","FDC Cap & Chain","FDC Swivel","FDC Plug Valve","FDC Reducer (Fire Hose Adapter)"],
+    spec1Label:"Inlet Thread", spec1:["2-1/2\" NST","2-1/2\" NPSH","3\" NST","4\" Storz","5\" Storz"],
+    spec2Label:"Outlet Connection", spec2:["Grooved","Flanged","Threaded 4\"","Threaded 6\""],
+    spec3Label:"Finish", spec3:["Polished Chrome","Rough Brass","Red Coated","Chrome Plated"],
+    sizeLabel:"Outlet Size", sizes:['4"','5"','6"']
+  },
+
+  "CPVC Fittings": {
+    items:["CPVC 90° Elbow","CPVC 45° Elbow","CPVC Tee","CPVC Reducing Tee","CPVC Coupling","CPVC Reducing Coupling","CPVC Cap","CPVC Adapter (Female×Groove)","CPVC Adapter (Male Thread×Socket)","CPVC Union","CPVC Reducer (Socket)","CPVC Branch Outlet","CPVC Transition Fitting"],
+    spec1Label:"Joint Type", spec1:["Solvent Weld / Socket","Grooved","Threaded","Combo Socket×Grooved"],
+    spec2Label:"Standard", spec2:["UL/FM Listed","ASTM F437","ASTM F439"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"Nominal Size", sizes:['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"']
+  },
+  "CPVC Accessories": {
+    items:["CPVC Solvent Cement (small)","CPVC Solvent Cement (qt)","CPVC Primer","CPVC Hanger Clamp","CPVC Flow-Through Hanger","CPVC Pipe Wrap Insulation","CPVC Fire Block Collar"],
+    spec1Label:"", spec1:[],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Pipe Nipples & Outlet Fittings": {
+    items:["Outlet Fitting (O-Let)","Weld-O-Let","Thread-O-Let","Sock-O-Let","Flang-O-Let","Weld-In Tee Outlet","Screwed Outlet","Bull-Head Tee Outlet","Reducing Outlet","Full Coupling Outlet"],
+    spec1Label:"Run Pipe Size", spec1:['1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','6"','8"'],
+    spec2Label:"Outlet Size", spec2:['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"'],
+    spec3Label:"Material", spec3:["Black Steel","Galvanized","Stainless 304"],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Gauges & Instrumentation": {
+    items:["Pressure Gauge (2.5\")","Pressure Gauge (3.5\")","Pressure Gauge (4\")","Compound Gauge (Vac/Press)","Gauge Cock","Gauge Test Valve","Air/Water Gauge","Gauge Saver","Bourdon Tube Gauge","Test Point Valve"],
+    spec1Label:"Range", spec1:["0–100 PSI","0–160 PSI","0–200 PSI","0–300 PSI","0–400 PSI","0–600 PSI","30\" Hg–0–30 PSI (Compound)"],
+    spec2Label:"Connection", spec2:['1/4" NPT Bottom','1/4" NPT Back','1/2" NPT'],
+    spec3Label:"Case Material", spec3:["Stainless Steel","Black Steel","Polycarbonate","Brass"],
+    sizeLabel:"Dial Size", sizes:['2.5"','3.5"','4"','4.5"']
+  },
+
+  "Tools — Power Equipment": {
+    items:["Ridgid 300 Power Threading Machine","Ridgid 535 Auto Threading Machine","Ridgid 1224 Threading Machine","Milwaukee Threading Machine","RIDGID 918 Roll Groover","RIDGID 920 Roll Groover","Victaulic RG-206 Roll Groover","Cut Groover","Portable Grooving Machine","Ratchet Threader Set","Die Set 1/2\" – 3/4\"","Die Set 1\" – 2\"","Die Set 2-1/2\" – 4\"","Threading Machine Oil (1 gal)","Threading Machine Oil (5 gal)"],
+    spec1Label:"Capacity", spec1:['1/8" – 2"','1/4" – 1-1/4"','1" – 4"','2" – 12"','2-1/2" – 12"'],
+    spec2Label:"Power", spec2:["120V AC","230V AC","Hydraulic","Manual"],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+  "Tools — Hand Tools": {
+    items:["Chain Vise (Bench)","Pipe Vise Stand (Tripod)","Chain Tong (Pipe Wrench)","Strap Wrench","Pipe Wrench 14\"","Pipe Wrench 18\"","Pipe Wrench 24\"","Pipe Wrench 36\"","Adjustable Wrench 12\"","Adjustable Wrench 18\"","Crescent Wrench","Pliers (Channel-Lock)","Spud Wrench","Offset Wrench","Basin Wrench","T-Wrench","Pipe Cutter 2\" – 4\"","Pipe Cutter 4\" – 6\"","Band Saw","Hacksaw","Deburring Tool","Pipe Reamer","File Set","Plumb Bob","Level (4 ft)","Torpedo Level","Chalk Line","Measuring Tape 25 ft","Measuring Tape 100 ft","Steel Square","String Line","Marker / Crayon"],
+    spec1Label:"", spec1:[],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+  "Tools — Safety & PPE": {
+    items:["Hard Hat","Safety Glasses","Hearing Protection","Gloves (Leather)","Gloves (Cut-Resistant)","Steel Toe Boots","Hi-Vis Vest","Fall Protection Harness","Safety Lanyard","Respirator (P100)","Face Shield","Knee Pads","Arc Flash Protection","Chemical Gloves","First Aid Kit"],
+    spec1Label:"Size", spec1:["S","M","L","XL","XXL","Universal"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+  "Tools — Layout & Testing": {
+    items:["Digital Pressure Gauge","Flow Test Gauge Kit","Pitot Gauge","2.5\" Hydrant Adapter","Diffuser","Pressure Recorder","Data Logger","Air Pump","Nitrogen Bottle","Differential Pressure Gauge","Ultrasonic Leak Detector","Pipe Locator","Laser Level","Rotary Laser Level","Transit","Total Station"],
+    spec1Label:"Range / Accuracy", spec1:["0–100 PSI ±0.5%","0–300 PSI ±0.5%","0–600 PSI ±0.5%","N/A"],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Consumables & Supplies": {
+    items:["Teflon Tape (Roll)","Pipe Dope / Thread Sealant","CPVC Solvent Cement","Primer","WD-40 / Penetrating Oil","Cutting Oil","Pipe Joint Compound","Sandpaper / Abrasive Cloth","Wire Brush","Cleaning Rags","Shop Towels","Plastic Sheeting","Duct Tape","Electrical Tape","Wire Nuts","Conduit Straps","Zip Ties","Marking Crayon","Paint Marker","Spray Paint (Red)","Spray Paint (Black)","Touch-Up Paint","Rust Inhibitor Spray"],
+    spec1Label:"", spec1:[],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  },
+
+  "Miscellaneous / Other": {
+    items:["See Notes"],
+    spec1Label:"", spec1:[],
+    spec2Label:"", spec2:[],
+    spec3Label:"", spec3:[],
+    sizeLabel:"", sizes:[]
+  }
+};
+
+// PIPE DATA
+const PIPE_DIAMETERS = ['3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','3-1/2"','4"','5"','6"','8"','10"','12"'];
+const PIPE_SCHEDULES = ["SCH 10 BLACK","SCH 10 GALVANIZED","SCH 40 BLACK","SCH 40 GALVANIZED","SCH 30 BLACK","SCH 30 GALVANIZED","CPVC SDR 13","CPVC SDR 17","STAINLESS SCH 10","STAINLESS SCH 40","DUCTILE IRON"];
+const PIPE_FRACTIONS = ['0','1/4"','1/2"','3/4"'];
+const PIPE_END_PREPS = ["—","GxG (Groove×Groove)","TxT (Thread×Thread)","TxP (Thread×Plain)","GxP (Groove×Plain)","PE (Plain End)","BxB (Bevel×Bevel)","Rigid Groove","Cut Groove","Vic-Press","Socket","Sprinkler Thread (BSPT)"];
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+let db = null;
+let editRequestorId = null;
+let currentReqId = null;
+
+const DB_NAME = "FSMaterialReqDB_v2";
+const DB_VER = 2;
+
+// ══════════════════════════════════════════════════
+// INDEXEDDB INIT
+// ══════════════════════════════════════════════════
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = e => {
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains("requestors")) d.createObjectStore("requestors",{keyPath:"id",autoIncrement:true});
+      if(!d.objectStoreNames.contains("requests")) d.createObjectStore("requests",{keyPath:"id",autoIncrement:true});
+    };
+    r.onsuccess = e => { db = e.target.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store,mode="readonly"){ return db.transaction(store,mode).objectStore(store); }
+function dbGet(store,key){ return new Promise((r,j)=>{ const q=tx(store).get(key); q.onsuccess=()=>r(q.result); q.onerror=()=>j(); }); }
+function dbGetAll(store){ return new Promise((r,j)=>{ const q=tx(store).getAll(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>j([]); }); }
+function dbAdd(store,val){ return new Promise((r,j)=>{ const q=tx(store,"readwrite").add(val); q.onsuccess=()=>r(q.result); q.onerror=()=>j(); }); }
+function dbPut(store,val){ return new Promise((r,j)=>{ const q=tx(store,"readwrite").put(val); q.onsuccess=()=>r(); q.onerror=()=>j(); }); }
+function dbDelete(store,key){ return new Promise((r,j)=>{ const q=tx(store,"readwrite").delete(key); q.onsuccess=()=>r(); q.onerror=()=>j(); }); }
+
+// ══════════════════════════════════════════════════
+// STATUS
+// ══════════════════════════════════════════════════
+function showStatus(msg, type="success"){
+  const el = document.getElementById("statusBar");
+  el.textContent = (type==="success"?"✓ ":type==="error"?"✗ ":"") + msg;
+  el.className = "status-bar show " + type;
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.className="status-bar"; },3200);
+}
+
+// ══════════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add("open"); }
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+
+// ══════════════════════════════════════════════════
+// COMPANY SETTINGS
+// ══════════════════════════════════════════════════
+function saveCompanyToStorage(data){
+  localStorage.setItem("fsCompany", JSON.stringify(data));
+}
+function loadCompany(){
+  try{ return JSON.parse(localStorage.getItem("fsCompany")||"{}"); }catch(e){ return {}; }
+}
+function applyCompanyToUI(){
+  const c = loadCompany();
+  // topbar
+  document.getElementById("topbarCompanyName").textContent = c.name || "Company";
+  const tLogo = document.getElementById("topbarCompanyLogo");
+  if(c.logo){ tLogo.src=c.logo; tLogo.style.display="block"; }
+  else{ tLogo.style.display="none"; }
+  // print header
+  const pLogo = document.getElementById("printLogo");
+  if(c.logo){ pLogo.src=c.logo; pLogo.style.display="block"; } else { pLogo.style.display="none"; }
+  document.getElementById("printCompanyNameHeader").textContent = c.name || "";
+}
+
+// Setup
+document.getElementById("setupLogoFile").onchange = function(){
+  const f=this.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ const p=document.getElementById("setupLogoPreview"); p.src=r.result; p.style.display="block"; };
+  r.readAsDataURL(f);
+};
+document.getElementById("setupSaveBtn").onclick = ()=>{
+  const name = document.getElementById("setupCompanyName").value.trim();
+  if(!name){ alert("Please enter your company name."); return; }
+  const prev = document.getElementById("setupLogoPreview");
+  const data = {
+    name, phone: document.getElementById("setupPhone").value.trim(),
+    email: document.getElementById("setupEmail").value.trim(),
+    address: document.getElementById("setupAddress").value.trim(),
+    logo: prev.style.display!=="none" ? prev.src : ""
+  };
+  saveCompanyToStorage(data);
+  localStorage.setItem("fsSetupDone","1");
+  launchApp();
+};
+document.getElementById("setupSkipBtn").onclick = ()=>{
+  localStorage.setItem("fsSetupDone","1");
+  launchApp();
+};
+
+// Company settings modal
+document.getElementById("btnCompanySettings").onclick = ()=>{
+  const c = loadCompany();
+  document.getElementById("csName").value = c.name||"";
+  document.getElementById("csPhone").value = c.phone||"";
+  document.getElementById("csEmail").value = c.email||"";
+  document.getElementById("csAddress").value = c.address||"";
+  const lp = document.getElementById("csLogoPreview");
+  if(c.logo){ lp.src=c.logo; lp.style.display="block"; } else { lp.style.display="none"; }
+  openModal("companyModal");
+};
+document.getElementById("csLogoFile").onchange = function(){
+  const f=this.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ const lp=document.getElementById("csLogoPreview"); lp.src=r.result; lp.style.display="block"; };
+  r.readAsDataURL(f);
+};
+document.getElementById("btnSaveCompany").onclick = ()=>{
+  const lp = document.getElementById("csLogoPreview");
+  const c = loadCompany();
+  const updated = {
+    ...c,
+    name: document.getElementById("csName").value.trim(),
+    phone: document.getElementById("csPhone").value.trim(),
+    email: document.getElementById("csEmail").value.trim(),
+    address: document.getElementById("csAddress").value.trim(),
+    logo: lp.style.display!=="none" && lp.src ? lp.src : (c.logo||"")
+  };
+  saveCompanyToStorage(updated);
+  applyCompanyToUI();
+  closeModal("companyModal");
+  showStatus("Company settings saved.");
+};
+document.getElementById("btnClearCompany").onclick = ()=>{
+  if(!confirm("Clear all company information?")) return;
+  localStorage.removeItem("fsCompany");
+  applyCompanyToUI();
+  closeModal("companyModal");
+  showStatus("Company info cleared.");
+};
+
+// ══════════════════════════════════════════════════
+// REQUEST NUMBER
+// ══════════════════════════════════════════════════
+function generateReqNumber(){
+  const n = (parseInt(localStorage.getItem("fsReqCounter")||"0")||0) + 1;
+  localStorage.setItem("fsReqCounter", n);
+  return "REQ-" + String(n).padStart(4,"0");
+}
+
+// ══════════════════════════════════════════════════
+// REQUESTORS
+// ══════════════════════════════════════════════════
+async function refreshRequestors(){
+  const list = await dbGetAll("requestors");
+  const sel = document.getElementById("requestedBy");
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select Requestor —</option>';
+  list.forEach(r=>{ const o=document.createElement("option"); o.value=r.id; o.textContent=r.name; sel.appendChild(o); });
+  if(cur) sel.value = cur;
+}
+document.getElementById("btnAddRequestor").onclick = ()=>{
+  editRequestorId = null;
+  document.getElementById("requestorModalTitle").textContent = "Add Requestor";
+  document.getElementById("requestorNameInput").value = "";
+  openModal("requestorModal");
+};
+document.getElementById("btnEditRequestor").onclick = ()=>{
+  const sel = document.getElementById("requestedBy");
+  if(!sel.value){ showStatus("Select a requestor first.","error"); return; }
+  editRequestorId = Number(sel.value);
+  document.getElementById("requestorModalTitle").textContent = "Edit Requestor";
+  document.getElementById("requestorNameInput").value = sel.selectedOptions[0].textContent;
+  openModal("requestorModal");
+};
+document.getElementById("btnDelRequestor").onclick = async ()=>{
+  const sel = document.getElementById("requestedBy");
+  if(!sel.value){ showStatus("Select a requestor first.","error"); return; }
+  if(!confirm("Delete this requestor?")) return;
+  await dbDelete("requestors", Number(sel.value));
+  await refreshRequestors();
+  showStatus("Requestor deleted.");
+};
+document.getElementById("btnSaveRequestor").onclick = async ()=>{
+  const name = document.getElementById("requestorNameInput").value.trim();
+  if(!name){ showStatus("Enter a name.","error"); return; }
+  if(editRequestorId){
+    const rec = await dbGet("requestors", editRequestorId);
+    if(rec){ rec.name=name; await dbPut("requestors",rec); }
+  } else {
+    await dbAdd("requestors",{name});
+  }
+  await refreshRequestors();
+  closeModal("requestorModal");
+  showStatus("Requestor saved.");
+};
+
+// ══════════════════════════════════════════════════
+// MATERIAL TABLE
+// ══════════════════════════════════════════════════
+function makeSelect(options, cls, placeholder="— Select —", selected=""){
+  let html = `<select class="${cls}"><option value="">${placeholder}</option>`;
+  options.forEach(o=>{ html+=`<option value="${o}" ${o===selected?"selected":""}>${o}</option>`; });
+  html += "</select>";
+  return html;
+}
+
+function updateMatTotals(){
+  const rows = document.querySelectorAll("#matBody tr");
+  let totalQty=0;
+  rows.forEach(r=>{
+    const q = parseFloat(r.querySelector(".mat-qty")?.value)||0;
+    totalQty += q;
+  });
+  document.getElementById("matTotalItems").textContent = rows.length;
+  document.getElementById("matTotalQty").textContent = totalQty;
+}
+
+function addMatRow(data={}){
+  const tbody = document.getElementById("matBody");
+  const tr = document.createElement("tr");
+
+  const cats = Object.keys(CATALOG);
+  let catOpts = `<option value="">— Category —</option>`;
+  cats.forEach(c=>{ catOpts+=`<option value="${c}" ${c===data.category?"selected":""}>${c}</option>`; });
+
+  tr.innerHTML = `
+    <td class="col-qty"><input type="number" class="mat-qty" min="0" value="${data.qty||""}"></td>
+    <td class="col-cat"><select class="mat-cat">${catOpts}</select></td>
+    <td class="col-desc"><select class="mat-desc" disabled><option value="">— Select Category First —</option></select></td>
+    <td class="col-spec1"><select class="mat-spec1" disabled><option value="">—</option></select></td>
+    <td class="col-spec2"><select class="mat-spec2" disabled><option value="">—</option></select></td>
+    <td class="col-spec3"><select class="mat-spec3" disabled><option value="">—</option></select></td>
+    <td class="col-notes"><input type="text" class="mat-notes" placeholder="Notes…" value="${data.notes||""}"></td>
+    <td class="col-del"><button class="btn btn-red btn-sm mat-del" title="Remove row">✕</button></td>
+  `;
+
+  // Delete
+  tr.querySelector(".mat-del").onclick = ()=>{ tr.remove(); updateMatTotals(); };
+
+  // Cascade category → description
+  const catSel = tr.querySelector(".mat-cat");
+  const descSel = tr.querySelector(".mat-desc");
+  const spec1Sel = tr.querySelector(".mat-spec1");
+  const spec2Sel = tr.querySelector(".mat-spec2");
+  const spec3Sel = tr.querySelector(".mat-spec3");
+
+  function populateDesc(catVal, selDesc="", selSize=""){
+    const catData = CATALOG[catVal];
+    if(!catData){ descSel.innerHTML='<option value="">— Select Category First —</option>'; descSel.disabled=true; clearSpecs(); return; }
+    descSel.innerHTML = `<option value="">— Select Item —</option>`;
+    catData.items.forEach(i=>{ descSel.innerHTML+=`<option value="${i}" ${i===selDesc?"selected":""}>${i}</option>`; });
+    descSel.disabled = false;
+    populateSpecs(catVal, selDesc);
+  }
+
+  function clearSpecs(){
+    [spec1Sel,spec2Sel,spec3Sel].forEach(s=>{ s.innerHTML='<option value="">—</option>'; s.disabled=true; });
+  }
+
+  function populateSpecs(catVal, selDesc="", saved={}){
+    const catData = CATALOG[catVal];
+    if(!catData){ clearSpecs(); return; }
+
+    function fillSel(el, label, arr, savedVal){
+      if(arr && arr.length>0){
+        el.innerHTML = `<option value="">— ${label||"Select"} —</option>`;
+        arr.forEach(v=>{ el.innerHTML+=`<option value="${v}" ${v===savedVal?"selected":""}>${v}</option>`; });
+        el.disabled=false;
+      } else {
+        el.innerHTML='<option value="">N/A</option>'; el.disabled=true;
+      }
+    }
+
+    fillSel(spec1Sel, catData.sizeLabel||catData.spec1Label, catData.sizes && catData.sizes.length ? catData.sizes : catData.spec1, data.spec1||"");
+    fillSel(spec2Sel, catData.spec2Label, catData.spec2, data.spec2||"");
+    fillSel(spec3Sel, catData.spec3Label, catData.spec3, data.spec3||"");
+  }
+
+  catSel.onchange = ()=>{ populateDesc(catSel.value); };
+  descSel.onchange = ()=>{ populateSpecs(catSel.value, descSel.value); };
+  tr.querySelector(".mat-qty").oninput = updateMatTotals;
+
+  // Load saved data
+  if(data.category){
+    populateDesc(data.category, data.description);
+    populateSpecs(data.category, data.description, data);
+    if(data.spec1) spec1Sel.value = data.spec1;
+    if(data.spec2) spec2Sel.value = data.spec2;
+    if(data.spec3) spec3Sel.value = data.spec3;
+  }
+
+  tbody.appendChild(tr);
+  updateMatTotals();
+}
+
+document.getElementById("btnAddMatRow").onclick = ()=> addMatRow();
+document.getElementById("btnClearMat").onclick = ()=>{
+  if(!confirm("Clear all material rows?")) return;
+  document.getElementById("matBody").innerHTML="";
+  updateMatTotals();
+};
+
+function collectMatData(){
+  return [...document.querySelectorAll("#matBody tr")].map(r=>({
+    qty: r.querySelector(".mat-qty").value,
+    category: r.querySelector(".mat-cat").value,
+    description: r.querySelector(".mat-desc").value,
+    spec1: r.querySelector(".mat-spec1").value,
+    spec2: r.querySelector(".mat-spec2").value,
+    spec3: r.querySelector(".mat-spec3").value,
+    notes: r.querySelector(".mat-notes").value
+  }));
+}
+
+// ══════════════════════════════════════════════════
+// PIPE TABLE
+// ══════════════════════════════════════════════════
+function updatePipeTotals(){
+  const rows = document.querySelectorAll("#pipeBody tr");
+  let totalPieces=0, totalFt=0;
+  rows.forEach(r=>{
+    const qty = parseFloat(r.querySelector(".p-qty")?.value)||0;
+    const ft = parseFloat(r.querySelector(".p-feet")?.value)||0;
+    const inc = parseFloat(r.querySelector(".p-inches")?.value)||0;
+    totalPieces += qty;
+    totalFt += qty * (ft + inc/12);
+  });
+  document.getElementById("pipeTotalPieces").textContent = totalPieces;
+  document.getElementById("pipeTotalLength").textContent = totalFt.toFixed(1) + " ft";
+}
+
+function buildPipeDesc(row){
+  const d = row.querySelector(".p-diam").value;
+  const s = row.querySelector(".p-sched").value;
+  const ft = row.querySelector(".p-feet").value;
+  const inc = row.querySelector(".p-inches").value;
+  const fr = row.querySelector(".p-frac").value;
+  const e1 = row.querySelector(".p-end1").value;
+  const e2 = row.querySelector(".p-end2").value;
+  let len = "";
+  if(ft||inc){
+    len = `${ft||0}'-${inc||0}"`;
+    if(fr && fr!=="0") len += ` ${fr}`;
+  }
+  let desc = [d, s, len ? "× "+len : "", e1&&e2&&e1!=="—"&&e2!=="—" ? `[${e1} / ${e2}]` : ""].filter(Boolean).join(" ");
+  row.querySelector(".p-desc-cell").textContent = desc;
+}
+
+function addPipeRow(data={}){
+  const tbody = document.getElementById("pipeBody");
+  const tr = document.createElement("tr");
+
+  let diamOpts = `<option value="">—</option>` + PIPE_DIAMETERS.map(v=>`<option ${v===data.diameter?"selected":""}>${v}</option>`).join("");
+  let schedOpts = `<option value="">—</option>` + PIPE_SCHEDULES.map(v=>`<option ${v===data.schedule?"selected":""}>${v}</option>`).join("");
+  let fracOpts = PIPE_FRACTIONS.map(v=>`<option ${v===data.fraction?"selected":""}>${v}</option>`).join("");
+  let endOpts = PIPE_END_PREPS.map(v=>`<option ${v===data.end1?"selected":""}>${v}</option>`).join("");
+  let endOpts2 = PIPE_END_PREPS.map(v=>`<option ${v===data.end2?"selected":""}>${v}</option>`).join("");
+
+  tr.innerHTML = `
+    <td><input type="number" class="p-qty" min="0" value="${data.qty||""}" style="width:56px;"></td>
+    <td><select class="p-diam">${diamOpts}</select></td>
+    <td><select class="p-sched">${schedOpts}</select></td>
+    <td><input type="number" class="p-feet" min="0" value="${data.feet||""}" style="width:60px;" placeholder="ft"></td>
+    <td><input type="number" class="p-inches" min="0" max="11" value="${data.inches||""}" style="width:60px;" placeholder="in"></td>
+    <td><select class="p-frac">${fracOpts}</select></td>
+    <td><select class="p-end1">${endOpts}</select></td>
+    <td><select class="p-end2">${endOpts2}</select></td>
+    <td class="p-desc-cell pipe-desc-cell"></td>
+    <td><input type="text" class="p-notes" placeholder="Notes…" value="${data.notes||""}"></td>
+    <td><button class="btn btn-red btn-sm p-del" title="Remove">✕</button></td>
+  `;
+
+  tr.querySelector(".p-del").onclick = ()=>{ tr.remove(); updatePipeTotals(); };
+  ["p-diam","p-sched","p-feet","p-inches","p-frac","p-end1","p-end2"].forEach(cls=>{
+    const el = tr.querySelector("."+cls);
+    if(el) el.addEventListener("input", ()=>{ buildPipeDesc(tr); updatePipeTotals(); });
+    if(el) el.addEventListener("change", ()=>{ buildPipeDesc(tr); updatePipeTotals(); });
+  });
+
+  tbody.appendChild(tr);
+  buildPipeDesc(tr);
+  updatePipeTotals();
+}
+
+document.getElementById("btnAddPipeRow").onclick = ()=> addPipeRow();
+document.getElementById("btnClearPipe").onclick = ()=>{
+  if(!confirm("Clear all pipe rows?")) return;
+  document.getElementById("pipeBody").innerHTML="";
+  updatePipeTotals();
+};
+
+function collectPipeData(){
+  return [...document.querySelectorAll("#pipeBody tr")].map(r=>({
+    qty: r.querySelector(".p-qty").value,
+    diameter: r.querySelector(".p-diam").value,
+    schedule: r.querySelector(".p-sched").value,
+    feet: r.querySelector(".p-feet").value,
+    inches: r.querySelector(".p-inches").value,
+    fraction: r.querySelector(".p-frac").value,
+    end1: r.querySelector(".p-end1").value,
+    end2: r.querySelector(".p-end2").value,
+    notes: r.querySelector(".p-notes").value
+  }));
+}
+
+// ══════════════════════════════════════════════════
+// SAVE / LOAD / NEW
+// ══════════════════════════════════════════════════
+function collectFormData(){
+  return {
+    requestNumber: document.getElementById("requestNumber").value,
+    projectName: document.getElementById("projectName").value,
+    siteAddress: document.getElementById("siteAddress").value,
+    area: document.getElementById("area").value,
+    foreman: document.getElementById("foreman").value,
+    dateRequested: document.getElementById("dateRequested").value,
+    neededBy: document.getElementById("neededBy").value,
+    priority: document.getElementById("priority").value,
+    requestedByName: document.getElementById("requestedBy").selectedOptions[0]?.textContent||"",
+    requestedById: document.getElementById("requestedBy").value,
+    notes: document.getElementById("notes").value,
+    materials: collectMatData(),
+    pipes: collectPipeData(),
+    savedAt: Date.now()
+  };
+}
+
+async function saveRequest(){
+  const data = collectFormData();
+  if(!data.projectName){ showStatus("Enter a project name first.","error"); return; }
+  if(currentReqId){
+    data.id = currentReqId;
+    await dbPut("requests", data);
+    showStatus("Request updated.");
+  } else {
+    const id = await dbAdd("requests", data);
+    currentReqId = id;
+    showStatus("Request saved.");
+  }
+}
+
+function loadFormData(data){
+  currentReqId = data.id;
+  document.getElementById("requestNumber").value = data.requestNumber||"";
+  document.getElementById("reqNumberBadge").textContent = data.requestNumber||"";
+  document.getElementById("projectName").value = data.projectName||"";
+  document.getElementById("siteAddress").value = data.siteAddress||"";
+  document.getElementById("area").value = data.area||"";
+  document.getElementById("foreman").value = data.foreman||"";
+  document.getElementById("dateRequested").value = data.dateRequested||"";
+  document.getElementById("neededBy").value = data.neededBy||"";
+  document.getElementById("priority").value = data.priority||"Normal";
+  document.getElementById("notes").value = data.notes||"";
+  if(data.requestedById){ document.getElementById("requestedBy").value = data.requestedById; }
+
+  // Materials
+  document.getElementById("matBody").innerHTML="";
+  (data.materials||[]).forEach(m=>addMatRow(m));
+  if((data.materials||[]).length===0) addMatRow();
+
+  // Pipes
+  document.getElementById("pipeBody").innerHTML="";
+  (data.pipes||[]).forEach(p=>addPipeRow(p));
+  if((data.pipes||[]).length===0) addPipeRow();
+
+  updateMatTotals();
+  updatePipeTotals();
+}
+
+function newRequest(){
+  currentReqId = null;
+  const num = generateReqNumber();
+  document.getElementById("requestNumber").value = num;
+  document.getElementById("reqNumberBadge").textContent = num;
+  ["projectName","siteAddress","area","foreman","notes"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("priority").value="Normal";
+  document.getElementById("dateRequested").value = new Date().toISOString().split("T")[0];
+  document.getElementById("neededBy").value="";
+  document.getElementById("requestedBy").value="";
+  document.getElementById("matBody").innerHTML="";
+  document.getElementById("pipeBody").innerHTML="";
+  addMatRow(); addMatRow(); addMatRow();
+  addPipeRow(); addPipeRow();
+  updateMatTotals(); updatePipeTotals();
+}
+
+document.getElementById("btnNew").onclick = ()=>{
+  if(!confirm("Start a new request? Unsaved changes will be lost.")) return;
+  newRequest();
+};
+document.getElementById("btnSave").onclick = saveRequest;
+document.querySelectorAll("#btnLoad, .btn-load-saved").forEach(b=>b&&(b.onclick=openLoad));
+
+async function openLoad(){
+  await renderSavedList();
+  openModal("loadModal");
+}
+
+async function renderSavedList(){
+  const all = await dbGetAll("requests");
+  const q = document.getElementById("loadSearch").value.toLowerCase();
+  const sort = document.getElementById("loadSort").value;
+
+  let items = q ? all.filter(r=>(r.projectName||"").toLowerCase().includes(q)||(r.area||"").toLowerCase().includes(q)||(r.requestedByName||"").toLowerCase().includes(q)) : all;
+
+  if(sort==="newest") items.sort((a,b)=>b.savedAt-a.savedAt);
+  else if(sort==="oldest") items.sort((a,b)=>a.savedAt-b.savedAt);
+  else if(sort==="project") items.sort((a,b)=>(a.projectName||"").localeCompare(b.projectName||""));
+
+  const el = document.getElementById("savedList");
+  if(!items.length){ el.innerHTML='<div style="padding:20px;text-align:center;color:#888;">No saved requests found.</div>'; return; }
+
+  el.innerHTML = items.map(r=>`
+    <div class="saved-item" data-id="${r.id}">
+      <div class="saved-item-info">
+        <div class="saved-item-project">${r.requestNumber||""} — ${r.projectName||"(Untitled)"}</div>
+        <div class="saved-item-meta">${r.area||""} | ${r.requestedByName||""} | ${r.dateRequested||""} | Priority: ${r.priority||"Normal"}</div>
+      </div>
+      <button class="saved-item-del" data-delid="${r.id}" title="Delete">🗑</button>
+    </div>
+  `).join("");
+
+  el.querySelectorAll(".saved-item").forEach(item=>{
+    item.onclick = async e=>{
+      if(e.target.classList.contains("saved-item-del")) return;
+      const rec = await dbGet("requests", Number(item.dataset.id));
+      if(rec){ loadFormData(rec); closeModal("loadModal"); showStatus("Request loaded."); }
+    };
+  });
+  el.querySelectorAll(".saved-item-del").forEach(b=>{
+    b.onclick = async e=>{
+      e.stopPropagation();
+      if(!confirm("Delete this saved request?")) return;
+      await dbDelete("requests", Number(b.dataset.delid));
+      await renderSavedList();
+      showStatus("Request deleted.");
+    };
+  });
+}
+
+document.getElementById("loadSearch").oninput = renderSavedList;
+document.getElementById("loadSort").onchange = renderSavedList;
+
+// ══════════════════════════════════════════════════
+// PRINT
+// ══════════════════════════════════════════════════
+document.getElementById("btnPrint").onclick = ()=> window.print();
+
+// ══════════════════════════════════════════════════
+// EMAIL
+// ══════════════════════════════════════════════════
+function emailRequest(){
+  const d = collectFormData();
+  const c = loadCompany();
+  const subj = `Material Request ${d.requestNumber} — ${d.projectName}`;
+  const lines = [
+    `FIRE SPRINKLER MATERIAL REQUEST`,
+    `Request #: ${d.requestNumber}`,
+    `Project: ${d.projectName}`,
+    `Site Address: ${d.siteAddress}`,
+    `Area: ${d.area}`,
+    `Date Requested: ${d.dateRequested}`,
+    `Needed By: ${d.neededBy}`,
+    `Priority: ${d.priority}`,
+    `Requested By: ${d.requestedByName}`,
+    d.notes ? `Notes: ${d.notes}` : "",
+    "",
+    "── MATERIALS ──────────────────",
+    ...(d.materials||[]).filter(m=>m.category||m.description).map(m=>`  [${m.qty||0}x] ${m.category} › ${m.description} ${m.spec1?"| "+m.spec1:""} ${m.spec2?"| "+m.spec2:""} ${m.spec3?"| "+m.spec3:""} ${m.notes?"| "+m.notes:""}`),
+    "",
+    "── PIPE FABRICATION ───────────",
+    ...(d.pipes||[]).filter(p=>p.diameter||p.schedule).map(p=>`  [${p.qty||0}x] ${p.diameter} ${p.schedule} × ${p.feet||0}'-${p.inches||0}" ${p.fraction!=="0"&&p.fraction?p.fraction:""} | Ends: ${p.end1||"—"} / ${p.end2||"—"} ${p.notes?"| "+p.notes:""}`),
+    "",
+    `Submitted by: ${c.name||""} | ${c.phone||""} | ${c.email||""}`
+  ].filter(l=>l!==undefined);
+
+  document.getElementById("emailSubject").value = subj;
+  document.getElementById("emailBody").value = lines.join("\n");
+  document.getElementById("emailTo").value = c.email||"";
+  openModal("emailModal");
+}
+
+document.getElementById("btnEmail").onclick = emailRequest;
+document.getElementById("btnSendEmail").onclick = ()=>{
+  const to = document.getElementById("emailTo").value;
+  const cc = document.getElementById("emailCc").value;
+  const subj = encodeURIComponent(document.getElementById("emailSubject").value);
+  const body = encodeURIComponent(document.getElementById("emailBody").value);
+  let mailto = `mailto:${to}?subject=${subj}&body=${body}`;
+  if(cc) mailto += `&cc=${cc}`;
+  window.location.href = mailto;
+  closeModal("emailModal");
+};
+
+// Priority highlight
+document.getElementById("priority").onchange = function(){
+  this.className = this.value==="Urgent" ? "priority-urgent" : this.value==="Emergency" ? "priority-emergency" : "";
+};
+
+// ══════════════════════════════════════════════════
+// LAUNCH
+// ══════════════════════════════════════════════════
+async function launchApp(){
+  document.getElementById("setupOverlay").style.display="none";
+  document.getElementById("app").style.display="block";
+  await openDB();
+  applyCompanyToUI();
+  await refreshRequestors();
+  newRequest();
+}
+
+// INIT
+(async ()=>{
+  if(localStorage.getItem("fsSetupDone")){
+    await launchApp();
+  }
+  // else setup overlay stays open
+})();
+</script>
+</body>
+</html>
